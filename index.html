@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>TOOLCRAFT 3D — Профессиональные инструменты в 3D и AR для iPhone</title>
+  <link rel="preconnect" href="https://googleapis.com" />
+  <link rel="preconnect" href="https://gstatic.com" crossorigin />
+  <link href="https://googleapis.com" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <script type="module" src="https://googleapis.com"></script>
+</head>
+<body>
+
+  <!-- Фоновая иконка проекта: плавно всплывает снизу на чёрном фоне -->
+  <div class="bg-brand-watermark" id="bgWatermark" aria-hidden="true">
+    <svg viewBox="0 0 400 400" fill="none" xmlns="http://w3.org">
+      <defs>
+        <linearGradient id="darkToolGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#ff6b00" stop-opacity="0.22" />
+          <stop offset="100%" stop-color="#ffffff" stop-opacity="0.03" />
+        </linearGradient>
+      </defs>
+      <polygon points="200,35 342,117 342,283 200,365 58,283 58,117" fill="url(#darkToolGrad)" stroke="#ff6b00" stroke-opacity="0.32" stroke-width="2.5" />
+      <circle cx="200" cy="200" r="78" fill="#090a0d" stroke="#ff6b00" stroke-opacity="0.3" stroke-width="2.5" />
+      <circle cx="200" cy="200" r="52" stroke="#ffffff" stroke-opacity="0.14" stroke-width="2" stroke-dasharray="8 8" />
+    </svg>
+  </div>
+
+  <!-- Модальный 3D-ящик с инструментами (Акции этой недели) -->
+    <!-- Выезжающая панель корзины справа -->
+  <div class="cart-drawer-backdrop" id="cartBackdrop" onclick="closeCartOnBg(event)">
+    <aside class="cart-drawer" id="cartDrawer">
+      <div class="cart-drawer-header">
+        <h3>🛒 Корзина заказов</h3>
+        <button class="toolbox-close" onclick="toggleCartDrawer(false)" aria-label="Закрыть корзину">✕</button>
+      </div>
+
+      <!-- Список добавленных инструментов -->
+      <div class="cart-items-list" id="cartItemsList">
+        <p class="cart-empty-msg">Корзина пока пуста. Выберите инструмент в каталоге или ящике акций!</p>
+      </div>
+
+      <!-- Итоговая сумма и быстрая форма заказа -->
+      <div class="cart-drawer-footer">
+        <div class="cart-total-row">
+          <span>Итого к оплате:</span>
+          <strong id="cartTotalSum">0 BYN</strong>
+        </div>
+
+        <input type="text" id="orderPhone" class="cart-input" placeholder="+375 (__) ___-__-__ или @telegram" />
+        <button class="btn-primary btn-checkout" onclick="submitOrder()">
+          Оформить заказ в 1 клик
+        </button>
+      </div>
+    </aside>
+  </div>
+
+  
+
+      <!-- Внутренний лоток ящика с акционными инструментами -->
+      <div class="toolbox-tray">
+        <div class="promo-grid">
+          <div class="promo-item">
+            <div class="promo-discount">-25%</div>
+            <div class="promo-info">
+              <h4>Набор бит и головок ProBit 64</h4>
+              <p>Хром-ванадиевая сталь S2, ударопрочный кейс с магнитным держателем.</p>
+              <div class="promo-price-row">
+                <span class="old-price">140 BYN</span>
+                <span class="new-price">105 BYN</span>
+                <button class="btn-buy" onclick="addToCart(event, 'Набор ProBit 64 (Акция)')">Взять</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="promo-item">
+            <div class="promo-discount">-30%</div>
+            <div class="promo-info">
+              <h4>Дрель-шуруповёрт Titan X18 + 2 АКБ</h4>
+              <p>Бесщёточный мотор 85 Н·м, быстрая зарядка за 35 минут и сумка в подарок.</p>
+              <div class="promo-price-row">
+                <span class="old-price">620 BYN</span>
+                <span class="new-price">434 BYN</span>
+                <button class="btn-buy" onclick="addToCart(event, 'Titan X18 + 2 АКБ (Акция)')">Взять</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="promo-item">
+            <div class="promo-discount">-20%</div>
+            <div class="promo-info">
+              <h4>Лазерный уровень LineMaster 360°</h4>
+              <p>Зелёный луч повышенной яркости, автонивелирование и штатив в комплекте.</p>
+              <div class="promo-price-row">
+                <span class="old-price">310 BYN</span>
+                <span class="new-price">248 BYN</span>
+                <button class="btn-buy" onclick="addToCart(event, 'Уровень LineMaster 360° (Акция)')">Взять</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Шапка (Блок 1 сборки) -->
+  <header class="build-block" style="--build-delay: 0.05s; --start-x: 0px; --start-y: -50px;">
+    <div class="nav-container">
+      <div class="logo">TOOLCRAFT<span>3D</span></div>
+      <nav class="nav-links">
+        <a href="#studio">3D Осмотр</a>
+        <a href="#catalog">Каталог</a>
+        <a href="#specs">Гарантия</a>
+      </nav>
+      <div class="nav-actions">
+        <button class="btn-shop" onclick="toggleToolbox(true)">
+          🧰 Магазин <span class="shop-dot"></span>
+        </button>
+        <button class="btn-primary" id="cartBtn" onclick="openCartNotice()">
+          Корзина (<span id="cartCount">0</span>)
+        </button>
+      </div>
+    </div>
+  </header>
+  <!-- Контейнер тетради с 3D-перспективой -->
+  <main class="notebook-container">
+
+    <!-- Лист 1: Главный экран -->
+    <section class="hero" id="studio">
+      <div class="hero-text build-block" style="--build-delay: 0.2s; --start-x: -60px; --start-y: 30px;">
+        <div class="badge">● Примерка в AR на iPhone • Масштаб 1:1</div>
+        <h1>Профессиональный инструмент в 3D.</h1>
+        <p>
+          Осмотрите каждый узел в 360°, откройте ящик с акциями недели или примерьте инструмент на своём верстаке через камеру iPhone.
+        </p>
+        <div class="hero-actions">
+          <button class="btn-shop btn-shop-lg" onclick="toggleToolbox(true)">
+            🧰 Открыть ящик акций (Магазин)
+          </button>
+          <button class="btn-secondary" onclick="document.getElementById('catalog').scrollIntoView({behavior:'smooth'})">
+            Все модели
+          </button>
+        </div>
+      </div>
+
+      <div class="viewer-stage build-block" style="--build-delay: 0.35s; --start-x: 60px; --start-y: 40px;">
+        <model-viewer
+          id="mainViewer"
+          src="https://githubusercontent.com"
+          alt="Аккумуляторная дрель-шуруповёрт 3D"
+          ar
+          ar-modes="quick-look webxr scene-viewer"
+          camera-controls
+          auto-rotate
+          shadow-intensity="1.4"
+          exposure="1.15"
+          environment-image="neutral">
+
+          <button slot="ar-button" class="ar-button">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" />
+            </svg>
+            Примерить в AR на iPhone
+          </button>
+        </model-viewer>
+
+        <div class="studio-controls">
+          <button class="control-chip active" onclick="switchModel(this, 'https://githubusercontent.com')">
+            Дрель Pro
+          </button>
+          <button class="control-chip" onclick="switchModel(this, 'https://githubusercontent.com')">
+            Фонарь LED
+          </button>
+          <button class="control-chip" onclick="switchModel(this, 'https://githubusercontent.com')">
+            Ножницы
+          </button>
+        </div>
+      </div>
+    </section>
+         <!-- Лист 1.5: О магазине (фоновая гайка уезжает влево, слева витрина на 6 товаров на фоне, справа рамка) -->
+    <section class="section about-brand-section" id="aboutBrand">
+      <div class="about-brand-grid">
+        <!-- Пустая левая колонка: сквозь неё видна гайка и фоновый блок на 6 товаров -->
+        <div class="about-brand-spacer" aria-hidden="true"></div>
+
+        <!-- Правая колонка с описанием магазина в рамке -->
+        <div class="about-brand-frame" id="aboutBrandFrame">
+          <span class="frame-corner tl"></span>
+          <span class="frame-corner tr"></span>
+          <span class="frame-corner bl"></span>
+          <span class="frame-corner br"></span>
+
+          <div class="frame-badge">● О МАГАЗИНЕ TOOLCRAFT 3D</div>
+          <h2>Инструмент, который можно осмотреть до покупки</h2>
+          <p>
+            <strong>TOOLCRAFT 3D</strong> — первый магазин профессионального строительного 
+            и слесарного оборудования с интерактивным 3D-осмотром и примеркой в дополненной 
+            реальности (AR) прямо на iPhone.
+          </p>
+          <div class="frame-stats">
+            <div class="stat-box">
+              <strong>360°</strong>
+              <span>Осмотр каждого узла</span>
+            </div>
+            <div class="stat-box">
+              <strong>3 года</strong>
+              <span>Официальная гарантия</span>
+            </div>
+            <div class="stat-box">
+              <strong>BYN</strong>
+              <span>Честные цены в Беларуси</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+
+    <!-- Лист 2: Каталог инструментов -->
+    <section class="section notebook-page" id="catalog">
+      <div class="section-header">
+        <div>
+          <h2>Каталог инструментов</h2>
+          <p>Нажмите на карточку, чтобы покрутить инструмент в 3D, или добавьте в корзину</p>
+        </div>
+      </div>
+
+      <div class="grid">
+        <div class="card notebook-card" onclick="selectFromCard('https://githubusercontent.com')">
+          <div class="card-preview">
+            <span class="card-tag">Хит продаж • 18V</span>
+            <model-viewer
+              src="https://githubusercontent.com"
+              auto-rotate
+              interaction-prompt="none"
+              style="pointer-events: none;">
+            </model-viewer>
+          </div>
+          <div class="card-title">Дрель-шуруповёрт Titan X18</div>
+          <p>Бесщёточный двигатель, металлический патрон 13 мм, крутящий момент 85 Н·м.</p>
+          <div class="card-meta">
+            <span class="price-tag">490 BYN</span>
+            <button class="btn-buy" onclick="addToCart(event, 'Дрель Titan X18')">В корзину</button>
+          </div>
+        </div>
+
+        <div class="card notebook-card" onclick="selectFromCard('https://githubusercontent.com')">
+          <div class="card-preview">
+            <span class="card-tag">IP67 • Влагозащита</span>
+            <model-viewer
+              src="https://githubusercontent.com"
+              auto-rotate
+              interaction-prompt="none"
+              style="pointer-events: none;">
+            </model-viewer>
+          </div>
+          <div class="card-title">Фонарь строительный WorkBeam</div>
+          <p>Ударопрочный корпус, автономность до 18 часов и магнитное крепление к балкам.</p>
+          <div class="card-meta">
+            <span class="price-tag">185 BYN</span>
+            <button class="btn-buy" onclick="addToCart(event, 'Фонарь WorkBeam')">В корзину</button>
+          </div>
+        </div>
+
+        <div class="card notebook-card" onclick="selectFromCard('https://githubusercontent.com')">
+          <div class="card-preview">
+            <span class="card-tag">Хром-ванадий</span>
+            <model-viewer
+              src="https://githubusercontent.com"
+              auto-rotate
+              interaction-prompt="none"
+              style="pointer-events: none;">
+            </model-viewer>
+          </div>
+          <div class="card-title">Ножницы по металлу SteelCut</div>
+          <p>Закалённые лезвия из инструментальной стали, эргономичные рукоятки с упором.</p>
+          <div class="card-meta">
+            <span class="price-tag">95 BYN</span>
+            <button class="btn-buy" onclick="addToCart(event, 'Ножницы SteelCut')">В корзину</button>
+          </div>
+        </div>
+      </div>
+    </section>
+        <!-- Лист 2.5: Интерактивный конфигуратор комплекта -->
+    <section class="section notebook-page" id="configurator">
+      <div class="section-header">
+        <div>
+          <h2>Собери свой комплект со скидкой 15%</h2>
+          <p>Отметьте нужные позиции, чтобы рассчитать стоимость набора в BYN и добавить его в корзину</p>
+        </div>
+      </div>
+
+      <div class="config-box">
+        <div class="config-options" id="configOptions">
+          <label class="config-item">
+            <input type="checkbox" value="490" data-name="Дрель Titan X18" checked onchange="calcKit()" />
+            <div class="config-info">
+              <strong>Дрель-шуруповёрт Titan X18</strong>
+              <span>Бесщёточный мотор 85 Н·м</span>
+            </div>
+            <span class="config-price">490 BYN</span>
+          </label>
+
+          <label class="config-item">
+            <input type="checkbox" value="140" data-name="2-й аккумулятор 5.0 А·ч" onchange="calcKit()" />
+            <div class="config-info">
+              <strong>Дополнительный АКБ 18V (5.0 А·ч)</strong>
+              <span>Увеличенная автономность работы</span>
+            </div>
+            <span class="config-price">+140 BYN</span>
+          </label>
+
+          <label class="config-item">
+            <input type="checkbox" value="105" data-name="Набор бит ProBit 64" onchange="calcKit()" />
+            <div class="config-info">
+              <strong>Набор ударных бит ProBit 64</strong>
+              <span>Хром-ванадиевая сталь S2</span>
+            </div>
+            <span class="config-price">+105 BYN</span>
+          </label>
+
+          <label class="config-item">
+            <input type="checkbox" value="85" data-name="Ударопрочный кейс ArmorBox" onchange="calcKit()" />
+            <div class="config-info">
+              <strong>Ударопрочный кейс ArmorBox</strong>
+              <span>Защита от влаги и пыли IP65</span>
+            </div>
+            <span class="config-price">+85 BYN</span>
+          </label>
+        </div>
+
+        <div class="config-summary">
+          <span class="promo-pill" id="kitDiscountBadge">Скидка за комплект: 0%</span>
+          <div class="config-total-block">
+            <span class="old-price" id="kitOldPrice">490 BYN</span>
+            <strong id="kitFinalPrice">490 BYN</strong>
+          </div>
+          <p class="config-hint">При выборе от 3 позиций автоматически применяется скидка 15% на весь набор.</p>
+          <button class="btn-primary btn-checkout" onclick="addKitToCart()">
+            Добавить комплект в корзину
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Лист 3: Преимущества -->
+    <section class="section notebook-page" id="specs">
+      <div class="features">
+        <div class="feature-item">
+          <h3>Примерка габаритов в AR</h3>
+          <p>Наведите камеру iPhone на место работы — убедитесь, что инструмент поместится в нишу или кейс ещё до заказа.</p>
+        </div>
+        <div class="feature-item">
+          <h3>Гарантия 5 лет на инструмент</h3>
+          <p>Официальная сервисная поддержка и бесплатная замена расходных узлов при производственном браке.</p>
+        </div>
+        <div class="feature-item">
+          <h3>Доставка в день заказа</h3>
+          <p>Экспресс-доставка курьером со склада или самовывоз из фирменных точек выдачи через 30 минут.</p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="notebook-page">
+    TOOLCRAFT 3D © 2026 • Магазин профессионального инструмента с поддержкой iPhone AR
+  </footer>
+
+  <div class="toast" id="toast">Товар добавлен в корзину</div>
+
+     <script>
+    const mainViewer = document.getElementById('mainViewer');
+    const bgWatermark = document.getElementById('bgWatermark');
+    const bgAssortment = document.getElementById('bgAssortment');
+    const toolboxModal = document.getElementById('toolboxModal');
+    const aboutSection = document.getElementById('aboutBrand');
+    const aboutFrame = document.getElementById('aboutBrandFrame');
+    let cartItems = [];
+
+    window.addEventListener('DOMContentLoaded', () => {
+      requestAnimationFrame(() => {
+        setTimeout(() => {
+          document.body.classList.add('is-assembled');
+          if (bgWatermark) bgWatermark.classList.add('is-visible');
+        }, 100);
+      });
+    });
+
+    // Открытие / закрытие 3D-ящика с инструментами и акциями
+    function toggleToolbox(open) {
+      if (!toolboxModal) return;
+      if (open) {
+        toolboxModal.classList.add('is-open');
+        document.body.style.overflow = 'hidden';
+      } else {
+        toolboxModal.classList.remove('is-open');
+        document.body.style.overflow = '';
+      }
+    }
+
+    function closeToolboxOnBg(event) {
+      if (event.target === toolboxModal) {
+        toggleToolbox(false);
+      }
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && toolboxModal && toolboxModal.classList.contains('is-open')) {
+        toggleToolbox(false);
+      }
+    });
+
+    // Раскрытие листов тетради при прокрутке
+    const pageObserver = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('is-open');
+        }
+      });
+    }, {
+      threshold: 0.14,
+      rootMargin: '0px 0px -60px 0px'
+    });
+
+    document.querySelectorAll('.notebook-page, .notebook-card').forEach((el) => {
+      pageObserver.observe(el);
+    });
+
+    // Сверхплавный сдвиг гайки влево + появление витрины на 6 товаров и рамки справа
+    let currentX = -50;
+    let currentY = -50;
+    let currentRot = 0;
+    let targetX = -50;
+    let targetY = -50;
+    let targetRot = 0;
+
+    function updateScrollTargets() {
+      const scrollY = window.scrollY;
+      const winH = window.innerHeight;
+      targetY = -50 - Math.min((scrollY / winH) * 8, 10);
+
+      let progress = 0;
+      if (aboutSection) {
+        const rect = aboutSection.getBoundingClientRect();
+        const raw = (winH * 1.1 - rect.top) / (winH * 0.95);
+        const clamped = Math.min(Math.max(raw, 0), 1);
+        progress = clamped < 0.5
+          ? 4 * clamped * clamped * clamped
+          : 1 - Math.pow(-2 * clamped + 2, 3) / 2;
+      }
+
+      const isMobile = window.innerWidth <= 900;
+      targetX = -50 - progress * (isMobile ? 25 : 46);
+      targetRot = progress * 45;
+
+      if (aboutFrame && aboutSection) {
+        const rect = aboutSection.getBoundingClientRect();
+        const inView = progress > 0.25 && rect.bottom > winH * 0.2;
+        if (inView) {
+          aboutFrame.classList.add('is-shown');
+          if (bgAssortment) bgAssortment.classList.add('is-shown');
+        } else {
+          aboutFrame.classList.remove('is-shown');
+          if (bgAssortment) bgAssortment.classList.remove('is-shown');
+        }
+      }
+    }
+
+    function animateWatermark() {
+      if (bgWatermark && bgWatermark.classList.contains('is-visible')) {
+        const ease = 0.065;
+        currentX += (targetX - currentX) * ease;
+        currentY += (targetY - currentY) * ease;
+        currentRot += (targetRot - currentRot) * ease;
+
+        // Начинаем управлять transform только когда пользователь начал скроллить
+        if (window.scrollY > 5 || Math.abs(currentX + 50) > 0.2) {
+          bgWatermark.style.setProperty(
+            'transform',
+            `translate3d(${currentX.toFixed(3)}%, ${currentY.toFixed(3)}%, 0) scale(1) rotate(${currentRot.toFixed(2)}deg)`,
+            'important'
+          );
+        }
+      }
+      requestAnimationFrame(animateWatermark);
+    }
+
+    window.addEventListener('scroll', updateScrollTargets, { passive: true });
+    window.addEventListener('resize', updateScrollTargets);
+    updateScrollTargets();
+    requestAnimationFrame(animateWatermark);
+
+    function switchModel(btn, glbUrl) {
+      document.querySelectorAll('.control-chip').forEach(el => el.classList.remove('active'));
+      btn.classList.add('active');
+      if (mainViewer) mainViewer.src = glbUrl;
+    }
+
+    function selectFromCard(glbUrl) {
+      if (mainViewer) mainViewer.src = glbUrl;
+      const studio = document.getElementById('studio');
+      if (studio) studio.scrollIntoView({ behavior: 'smooth' });
+    }
+
+        const cartBackdrop = document.getElementById('cartBackdrop');
+
+    function toggleCartDrawer(open) {
+      if (!cartBackdrop) return;
+      if (open) {
+        renderCart();
+        cartBackdrop.classList.add('is-open');
+        document.body.style.overflow = 'hidden';
+      } else {
+        cartBackdrop.classList.remove('is-open');
+        document.body.style.overflow = '';
+      }
+    }
+
+    function closeCartOnBg(event) {
+      if (event.target === cartBackdrop) {
+        toggleCartDrawer(false);
+      }
+    }
+
+    function addToCart(event, name) {
+      event.stopPropagation();
+      // Автоматически находим цену в карточке рядом с кнопкой
+      const parent = event.target.closest('.card, .promo-item');
+      let price = 150;
+      if (parent) {
+        const priceEl = parent.querySelector('.price-tag, .new-price');
+        if (priceEl) {
+          price = parseInt(priceEl.textContent.replace(/\D/g, ''), 10) || 150;
+        }
+      }
+
+      cartItems.push({ name, price });
+      updateCartBadge();
+      showToast(`«${name}» (${price} BYN) добавлен в корзину`);
+    }
+
+    function removeFromCart(index) {
+      cartItems.splice(index, 1);
+      updateCartBadge();
+      renderCart();
+    }
+
+    function updateCartBadge() {
+      const countEl = document.getElementById('cartCount');
+      if (countEl) countEl.textContent = cartItems.length;
+    }
+
+    function renderCart() {
+      const listEl = document.getElementById('cartItemsList');
+      const totalEl = document.getElementById('cartTotalSum');
+      if (!listEl || !totalEl) return;
+
+      if (cartItems.length === 0) {
+        listEl.innerHTML = '<p class="cart-empty-msg">Корзина пока пуста. Выберите инструмент в каталоге или ящике акций!</p>';
+        totalEl.textContent = '0 BYN';
+        return;
+      }
+
+      let total = 0;
+      listEl.innerHTML = cartItems.map((item, idx) => {
+        total += item.price;
+        return `
+          <div class="cart-item-row">
+            <div class="cart-item-info">
+              <strong>${item.name}</strong>
+              <span>${item.price} BYN</span>
+            </div>
+            <button class="cart-remove-btn" onclick="removeFromCart(${idx})" title="Удалить">✕</button>
+          </div>
+        `;
+      }).join('');
+
+      totalEl.textContent = `${total} BYN`;
+    }
+
+    function openCartNotice() {
+      toggleCartDrawer(true);
+    }
+
+        // Вставь сюда данные от @BotFather и @userinfobot
+    const TG_BOT_TOKEN = '9275170924:AAH6GoV3RYzGqcury11RL8h7btrUyqerCbw';
+    const TG_CHAT_ID = '8551390867';
+
+    async function submitOrder() {
+      const phoneInput = document.getElementById('orderPhone');
+      if (cartItems.length === 0) {
+        showToast('Сначала добавьте хотя бы один инструмент в корзину');
+        return;
+      }
+      if (!phoneInput || phoneInput.value.trim().length < 5) {
+        showToast('Укажите телефон или @Telegram для связи');
+        if (phoneInput) phoneInput.focus();
+        return;
+      }
+
+      const contact = phoneInput.value.trim();
+      let total = 0;
+      const itemsText = cartItems.map((item, i) => {
+        total += item.price;
+        return `${i + 1}. ${item.name} — ${item.price} BYN`;
+      }).join('\n');
+
+      const message = `🧰 НОВЫЙ ЗАКАЗ TOOLCRAFT 3D\n\n` +
+                      `📞 Контакт: ${contact}\n` +
+                      `🛒 Товары:\n${itemsText}\n\n` +
+                      `💰 Итого: ${total} BYN`;
+
+      // Если токен ещё не вписан — работает в демо-режиме
+      if (TG_BOT_TOKEN.includes('ВСТАВЬ_СЮДА')) {
+        cartItems = [];
+        updateCartBadge();
+        phoneInput.value = '';
+        toggleCartDrawer(false);
+        showToast('✅ Демо-заказ оформлен! (Впиши токен бота для отправки в Telegram)');
+        return;
+      }
+
+      try {
+                const res = await fetch(`https://telegram.org{TG_BOT_TOKEN}/sendMessage`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            chat_id: TG_CHAT_ID,
+            text: message
+          })
+        });
+
+
+        if (res.ok) {
+          cartItems = [];
+          updateCartBadge();
+          phoneInput.value = '';
+          toggleCartDrawer(false);
+          showToast('✅ Заказ отправлен в Telegram! Скоро свяжемся с вами');
+        } else {
+          showToast('⚠️ Ошибка отправки — проверьте токен бота и нажмите Start в боте');
+        }
+      } catch (err) {
+        showToast('⚠️ Нет соединения с Telegram API');
+      }
+    }
+
+
+
+    function showToast(text) {
+      const toast = document.getElementById('toast');
+      if (!toast) return;
+      toast.textContent = text;
+      toast.classList.add('show');
+      clearTimeout(window.toastTimer);
+      window.toastTimer = setTimeout(() => toast.classList.remove('show'), 2600);
+    }
+    
+    // Расчёт стоимости комплекта и добавление в корзину
+    function calcKit() {
+      const checkboxes = document.querySelectorAll('#configOptions input[type="checkbox"]:checked');
+      let sum = 0;
+      checkboxes.forEach(cb => sum += parseInt(cb.value, 10));
+
+      const hasDiscount = checkboxes.length >= 3;
+      const finalSum = hasDiscount ? Math.round(sum * 0.85) : sum;
+
+      const badge = document.getElementById('kitDiscountBadge');
+      const oldPriceEl = document.getElementById('kitOldPrice');
+      const finalPriceEl = document.getElementById('kitFinalPrice');
+
+      if (badge) badge.textContent = hasDiscount ? '🔥 Скидка за комплект: 15%' : 'Скидка за комплект: 0%';
+      if (oldPriceEl) {
+        oldPriceEl.textContent = `${sum} BYN`;
+        oldPriceEl.style.display = hasDiscount ? 'inline' : 'none';
+      }
+      if (finalPriceEl) finalPriceEl.textContent = `${finalSum} BYN`;
+    }
+
+    function addKitToCart() {
+      const checkboxes = document.querySelectorAll('#configOptions input[type="checkbox"]:checked');
+      if (checkboxes.length === 0) {
+        showToast('Выберите хотя бы одну позицию в конфигураторе');
+        return;
+      }
+
+      let sum = 0;
+      const names = [];
+      checkboxes.forEach(cb => {
+        sum += parseInt(cb.value, 10);
+        names.push(cb.dataset.name);
+      });
+
+      const finalSum = checkboxes.length >= 3 ? Math.round(sum * 0.85) : sum;
+      const kitTitle = `Комплект (${names.length} поз.)`;
+
+      cartItems.push({ name: kitTitle, price: finalSum });
+      updateCartBadge();
+      showToast(`«${kitTitle}» за ${finalSum} BYN добавлен в корзину`);
+    }
+
+    calcKit();
+
+  </script>
+
+</body>
+</html>
